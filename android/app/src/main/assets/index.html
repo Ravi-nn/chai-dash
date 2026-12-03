@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>Chai Dash</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:#fff;font-family:system-ui,sans-serif;touch-action:manipulation}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px}
+header{width:min(94vw,460px);display:flex;justify-content:space-between;align-items:center;font-weight:800}
+#score{color:#ffd166}canvas{width:min(94vw,460px);height:min(72vh,680px);border:2px solid #34445b;border-radius:16px;background:#202d3e;display:block;touch-action:none}
+small{color:#b8c4d6;text-align:center}
+button{background:#ffd166;color:#172033;border:0;border-radius:12px;padding:11px 20px;font-weight:800;font-size:16px}
+</style>
+</head>
+<body>
+<main>
+<header><span>☕ CHAI DASH</span><span id="score">Score: 0</span></header>
+<canvas id="game" width="460" height="680" aria-label="Chai Dash game area"></canvas>
+<div><button id="start" type="button">Start game</button></div>
+<small>Move: ← → or A / D · Touch left/right side to dodge</small>
+</main>
+<script>
+(() => {
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreNode=document.getElementById('score'),startButton=document.getElementById('start');
+const W=460,H=680,player={x:W/2,y:H-95,w:42,h:54};
+let running=false,score=0,speed=3,spawn=0,obstacles=[],tokens=[],last=0,raf=0;
+const lanes=[105,230,355];
+function reset(){score=0;speed=3;spawn=0;obstacles=[];tokens=[];player.x=lanes[1];scoreNode.textContent='Score: 0';}
+function drawRoad(){
+ ctx.fillStyle='#202d3e';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#35465a';ctx.fillRect(35,0,390,H);
+ ctx.strokeStyle='#91a0b5';ctx.lineWidth=5;ctx.setLineDash([28,24]);
+ ctx.beginPath();ctx.moveTo(167,0);ctx.lineTo(167,H);ctx.moveTo(293,0);ctx.lineTo(293,H);ctx.stroke();ctx.setLineDash([]);
+}
+function draw(){
+ drawRoad();
+ obstacles.forEach(o=>{ctx.fillStyle=o.color;ctx.fillRect(o.x-23,o.y-30,46,60);ctx.fillStyle='#111827';ctx.fillRect(o.x-15,o.y-20,30,10);});
+ tokens.forEach(t=>{ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(t.x,t.y,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#654321';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('₹',t.x,t.y+4);});
+ ctx.fillStyle='#f4c95d';ctx.fillRect(player.x-player.w/2,player.y-player.h/2,player.w,player.h);
+ ctx.fillStyle='#7a4b25';ctx.fillRect(player.x-12,player.y-12,24,22);ctx.fillStyle='#fff';ctx.fillRect(player.x+8,player.y-18,13,5);
+ if(!running){ctx.fillStyle='rgba(10,16,27,.72)';ctx.fillRect(35,250,390,150);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 28px sans-serif';ctx.fillText('CHAI DASH',230,305);ctx.font='16px sans-serif';ctx.fillText('Dodge traffic • Collect chai coins',230,340);}
+}
+function hit(a,b){return Math.abs(a.x-b.x)<(a.w+b.w)/2-5&&Math.abs(a.y-b.y)<(a.h+b.h)/2-5;}
+function endGame(){running=false;startButton.textContent='Play again';draw();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 30px sans-serif';ctx.fillText('GAME OVER',230,430);ctx.font='18px sans-serif';ctx.fillText('Final score: '+Math.floor(score),230,462);}
+function frame(ts){
+ if(!running)return;
+ const dt=Math.min((ts-last)/16.67,2);last=ts;score+=dt;speed=3+Math.min(score/500,5);spawn+=dt;
+ if(spawn>Math.max(25,62-score/35)){spawn=0;const lane=lanes[Math.floor(Math.random()*3)];obstacles.push({x:lane,y:-40,w:46,h:60,color:['#e76f51','#4d96ff','#8ac926'][Math.floor(Math.random()*3)]});if(Math.random()<.55)tokens.push({x:lanes[Math.floor(Math.random()*3)],y:-110});}
+ obstacles.forEach(o=>o.y+=speed*dt);tokens.forEach(t=>t.y+=speed*dt);
+ obstacles=obstacles.filter(o=>o.y<H+50);tokens=tokens.filter(t=>t.y<H+20);
+ for(const o of obstacles)if(hit({x:player.x,y:player.y,w:player.w,h:player.h},o)){endGame();return;}
+ tokens=tokens.filter(t=>{if(Math.hypot(t.x-player.x,t.y-player.y)<32){score+=50;return false;}return true;});
+ scoreNode.textContent='Score: '+Math.floor(score);draw();raf=requestAnimationFrame(frame);
+}
+function move(dir){if(!running)return;const i=lanes.indexOf(player.x);player.x=lanes[Math.max(0,Math.min(2,i+dir))];}
+document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key)){e.preventDefault();move(-1);}else if(['ArrowRight','d','D'].includes(e.key)){e.preventDefault();move(1);}});
+canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();move((e.clientX-r.left)<r.width/2?-1:1);});
+startButton.addEventListener('click',()=>{cancelAnimationFrame(raf);reset();running=true;startButton.textContent='Restart';last=performance.now();draw();raf=requestAnimationFrame(frame);});
+draw();
+})();
+</script>
+</body>
+</html>
