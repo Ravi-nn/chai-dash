@@ -27,7 +27,7 @@ jobs:
           assert not any(x in manifest for x in forbidden), 'Unexpected sensitive permission'
           for token in ['setAllowContentAccess(false)', 'setAllowFileAccessFromFileURLs(false)',
                         'setAllowUniversalAccessFromFileURLs(false)', 'MIXED_CONTENT_NEVER_ALLOW',
-                        'setWebViewDebuggingEnabled(false)']:
+                        'WebView.setWebContentsDebuggingEnabled(false)']:
               assert token in activity, f'Missing WebView hardening: {token}'
           assert 'https://' not in html and 'http://' not in html, 'Unexpected remote URL in game page'
           assert '<script src=' not in html.lower(), 'Remote or external script reference found'
